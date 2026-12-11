@@ -44,6 +44,18 @@ android {
         }
     }
 
+    signingConfigs {
+        // fixed debug key committed to the fork, so that every CI build can be installed as an
+        // update of the previous one (otherwise each CI runner generates a new random key).
+        // Only for test builds: it is not a secret.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             var normalizedGitBranch = gitBranch().replaceFirst("^[^A-Za-z]+", "").replace(Regex("[^0-9A-Za-z]+"), "")
