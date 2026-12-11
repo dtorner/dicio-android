@@ -309,4 +309,8 @@
     <string name="pref_play_music_favorite_add_description">Ask for a playlist, album or artist with a short name (%1$d of %2$d)</string>
     <string name="pref_play_music_default_query">Music when you don\'t say what</string>
     <string name="pref_play_music_default_query_empty">Not set: the player chooses (some players, like YouTube Music, then do nothing)</string>
+    <string name="skill_play_music_not_found">I couldn\'t find %1$s</string>
+    <string name="pref_play_music_youtube_api_key">YouTube API key (for YouTube Music)</string>
+    <string name="pref_play_music_youtube_api_key_set">Set: songs are searched on YouTube and opened in YouTube Music</string>
+    <string name="pref_play_music_youtube_api_key_empty">Not set. YouTube Music can\'t play spoken searches without it, only favorites with links</string>
 </resources>

@@ -114,6 +114,9 @@ object MusicLauncher {
             return openLink(context, request)
         }
 
+        // YouTube Music only plays links: find the song with the YouTube API (if configured)
+        tryYouTubeMusic(context, request)?.let { return it }
+
         // if the player is already open, talk to it directly: nothing needs to be shown on screen,
         // so this also works with the phone locked in a pocket
         tryPlayInActiveSession(context, request)?.let { return it }
@@ -207,6 +210,47 @@ object MusicLauncher {
         } catch (e: Exception) {
             Log.e(TAG, "playFromSearch failed on ${controller.packageName}", e)
             null
+        }
+    }
+
+    /**
+     * Used when a YouTube API key is configured, YouTube Music is installed and the user named no
+     * other player. Searches the song and opens its music.youtube.com link.
+     * @return null to fall back to the standard intent (e.g. no connection or quota exceeded)
+     */
+    private suspend fun tryYouTubeMusic(
+        context: Context,
+        request: MusicRequest,
+    ): PlayMusicOutput? {
+        if (request.query.isEmpty()) {
+            return null
+        }
+        val apiKey = PlayMusicSkill.youTubeApiKey(context)
+        val packageManager = context.packageManager
+        if (apiKey.isEmpty() || !YouTubeMusicSearch.isInstalled(packageManager)) {
+            return null
+        }
+
+        val youTubeMusicLabel = appLabel(packageManager, YouTubeMusicSearch.PACKAGE)
+        val appName = request.appName
+        if (appName != null &&
+            StringUtils.customStringDistance(appName, youTubeMusicLabel) > MAX_APP_NAME_DISTANCE) {
+            return null // the user asked for another player
+        }
+
+        return when (val result = YouTubeMusicSearch.findSong(apiKey, request.query)) {
+            is YouTubeMusicSearch.Result.Found -> openLink(
+                context,
+                request.copy(
+                    query = result.link,
+                    appName = youTubeMusicLabel,
+                    // say what was found, unless it's a favorite (then say its short name)
+                    spokenName = if (request.spokenName == request.query) result.title
+                    else request.spokenName,
+                ),
+            )
+            YouTubeMusicSearch.Result.NotFound -> PlayMusicOutput.NotFound(request.spokenName)
+            YouTubeMusicSearch.Result.Error -> null
         }
     }
 

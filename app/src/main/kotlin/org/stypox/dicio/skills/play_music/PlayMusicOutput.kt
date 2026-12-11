@@ -20,6 +20,11 @@ sealed interface PlayMusicOutput : HeadlineSpeechSkillOutput {
             ctx.getString(R.string.skill_play_music_resumed)
     }
 
+    data class NotFound(val query: String) : PlayMusicOutput {
+        override fun getSpeechOutput(ctx: SkillContext): String =
+            ctx.getString(R.string.skill_play_music_not_found, query)
+    }
+
     data object NoPlayer : PlayMusicOutput {
         override fun getSpeechOutput(ctx: SkillContext): String =
             ctx.getString(R.string.skill_play_music_no_player)

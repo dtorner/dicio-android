@@ -16,4 +16,6 @@ message SkillSettingsPlayMusic {
   // what to search when asked for music without saying what ("pon música") and nothing is
   // paused; empty = let the player choose (some players, e.g. YouTube Music, then do nothing)
   string default_query = 2;
+  // the user's own YouTube Data API v3 key, used to find songs to open in YouTube Music
+  string youtube_api_key = 3;
 }

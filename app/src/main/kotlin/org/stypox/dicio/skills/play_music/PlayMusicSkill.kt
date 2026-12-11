@@ -75,6 +75,15 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
          * settings if any, otherwise an empty search (the player chooses). The spoken name stays
          * empty so the answer is just "Poniendo música…".
          */
+        /** The user's YouTube Data API key from settings, or "" if not set. */
+        suspend fun youTubeApiKey(context: Context): String =
+            try {
+                context.playMusicDataStore.data.first().youtubeApiKey.trim()
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not read YouTube API key", e)
+                ""
+            }
+
         suspend fun requestForAnything(context: Context, appName: String? = null): MusicRequest {
             val defaultQuery = try {
                 context.playMusicDataStore.data.first().defaultQuery.trim()

@@ -96,6 +96,23 @@ object PlayMusicInfo : SkillInfo("play_music") {
                 },
             )
 
+            StringSetting(
+                title = stringResource(R.string.pref_play_music_youtube_api_key),
+                description = stringResource(R.string.pref_play_music_youtube_api_key_set),
+                descriptionWhenEmpty = stringResource(
+                    R.string.pref_play_music_youtube_api_key_empty
+                ),
+            ).Render(
+                value = data.youtubeApiKey,
+                onValueChange = { v ->
+                    scope.launch {
+                        dataStore.updateData {
+                            it.toBuilder().setYoutubeApiKey(v.trim()).build()
+                        }
+                    }
+                },
+            )
+
             data.favoritesList.forEachIndexed { index, favorite ->
                 // key: so that each row's dialogs follow their favorite when one is removed
                 key(index, data.favoritesCount) {

@@ -297,4 +297,8 @@
     <string name="pref_play_music_favorite_add_description">Pide una lista, disco o artista con un nombre corto (%1$d de %2$d)</string>
     <string name="pref_play_music_default_query">Música si no dices cuál</string>
     <string name="pref_play_music_default_query_empty">Vacío: elige el reproductor (algunos, como YouTube Music, entonces no hacen nada)</string>
+    <string name="skill_play_music_not_found">No he encontrado %1$s</string>
+    <string name="pref_play_music_youtube_api_key">Clave de la API de YouTube (para YouTube Music)</string>
+    <string name="pref_play_music_youtube_api_key_set">Puesta: las canciones se buscan en YouTube y se abren en YouTube Music</string>
+    <string name="pref_play_music_youtube_api_key_empty">Sin poner. Sin ella YouTube Music no reproduce lo que pidas por voz, solo los favoritos con enlace</string>
 </resources>
