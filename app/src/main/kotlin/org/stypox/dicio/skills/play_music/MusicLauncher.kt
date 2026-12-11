@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.media.AudioManager
+import android.net.Uri
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -44,6 +45,8 @@ object MusicLauncher {
 
     /** Same threshold [org.stypox.dicio.skills.open.OpenSkill] uses to match app names. */
     private const val MAX_APP_NAME_DISTANCE = 5
+
+    private val LINK = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
 
     private val nudgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -83,6 +86,14 @@ object MusicLauncher {
         if (hasActiveMediaSession(context) != true) {
             return false
         }
+        return sendPlayKey(context)
+    }
+
+    /**
+     * Sends a "play" media key. With no active session Android delivers it to the app that played
+     * media last, which usually resumes what it was playing.
+     */
+    private fun sendPlayKey(context: Context): Boolean {
         val audioManager = getSystemService(context, AudioManager::class.java) ?: return false
         audioManager.dispatchMediaKeyEvent(
             KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
@@ -97,6 +108,12 @@ object MusicLauncher {
      * used). Spotify, YouTube Music, VLC and most other players support it.
      */
     suspend fun playFromSearch(context: Context, request: MusicRequest): PlayMusicOutput {
+        // a favorite can hold a link instead of a search (e.g. a YouTube Music song or playlist
+        // shared from the app): open it, players start playing links on their own
+        if (LINK.matches(request.query)) {
+            return openLink(context, request)
+        }
+
         // if the player is already open, talk to it directly: nothing needs to be shown on screen,
         // so this also works with the phone locked in a pocket
         tryPlayInActiveSession(context, request)?.let { return it }
@@ -143,7 +160,9 @@ object MusicLauncher {
                 ?.activityInfo?.packageName
                 ?.takeIf { it != "android" } // "android" is the app chooser, not a player
         // in the background, so that Dicio can answer right away
-        nudgeScope.launch { nudgeWhenSessionAppears(context, request, packageToWatch) }
+        nudgeScope.launch {
+            nudgeWhenSessionAppears(context, request, packageToWatch, playKeyIfNoSession = true)
+        }
 
         return PlayMusicOutput.Playing(
             query = request.spokenName,
@@ -191,6 +210,46 @@ object MusicLauncher {
         }
     }
 
+    private fun openLink(context: Context, request: MusicRequest): PlayMusicOutput {
+        val packageManager = context.packageManager
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request.query))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        var appLabel: String? = null
+        if (request.appName != null) {
+            val handlers = packageManager.queryIntentActivities(intent, 0)
+            val target = findMostSimilarHandler(packageManager, handlers, request.appName)
+                ?: return PlayMusicOutput.AppNotFound(request.appName)
+            intent.setPackage(target.activityInfo.packageName)
+            appLabel = target.loadLabel(packageManager).toString()
+        }
+
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.e(TAG, "No app can open ${request.query}", e)
+            return PlayMusicOutput.NoPlayer
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Not allowed to open ${request.query}", e)
+            return PlayMusicOutput.Failed
+        }
+
+        val packageToWatch = intent.`package`
+            ?: packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName
+                ?.takeIf { it != "android" }
+        nudgeScope.launch {
+            // only nudge an existing session: a play key could resume something else
+            nudgeWhenSessionAppears(
+                context, request.copy(query = ""), packageToWatch, playKeyIfNoSession = false
+            )
+        }
+
+        // never read the link aloud: say the favorite's name, or just "Poniendo música"
+        val spoken = if (request.spokenName == request.query) "" else request.spokenName
+        return PlayMusicOutput.Playing(query = spoken, appLabel = appLabel)
+    }
+
     /**
      * Polls (for at most [NUDGE_TIMEOUT_MILLIS]) for a media session of [packageName] (or of any
      * app if null) and, if it is not already playing, sends playFromSearch (or play, when there
@@ -200,6 +259,7 @@ object MusicLauncher {
         context: Context,
         request: MusicRequest,
         packageName: String?,
+        playKeyIfNoSession: Boolean,
     ) {
         if (activeSessions(context) == null) {
             return // no notification access: can't see sessions
@@ -216,7 +276,16 @@ object MusicLauncher {
                 }
             }
             found
-        } ?: return
+        }
+
+        if (controller == null) {
+            // Some players (e.g. YouTube Music) open but neither play nor create a session.
+            // For "pon música" without saying what, at least resume what was playing last there.
+            if (playKeyIfNoSession && request.query.isEmpty()) {
+                sendPlayKey(context)
+            }
+            return
+        }
 
         // give the player a moment to handle the intent by itself
         delay(NUDGE_GRACE_MILLIS)

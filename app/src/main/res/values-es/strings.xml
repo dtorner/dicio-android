@@ -289,8 +289,8 @@
     <string name="pref_play_music_favorite_remove">Quitar favorito</string>
     <string name="pref_play_music_favorite_alias">Nombre corto para decir</string>
     <string name="pref_play_music_favorite_alias_empty">Sin nombre, p. ej. "moto" para "pon la lista moto"</string>
-    <string name="pref_play_music_favorite_query">Qué buscar en el reproductor</string>
-    <string name="pref_play_music_favorite_query_empty">Vacío: se buscará el nombre corto</string>
+    <string name="pref_play_music_favorite_query">Qué buscar, o un enlace</string>
+    <string name="pref_play_music_favorite_query_empty">Vacío: se buscará el nombre corto. Un enlace compartido desde el reproductor (p. ej. YouTube Music) se abre directamente</string>
     <string name="pref_play_music_favorite_app">Reproductor</string>
     <string name="pref_play_music_favorite_app_empty">El reproductor por defecto</string>
     <string name="pref_play_music_favorite_add">Añadir favorito de música</string>

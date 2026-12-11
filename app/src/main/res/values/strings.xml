@@ -301,8 +301,8 @@
     <string name="pref_play_music_favorite_remove">Remove favorite</string>
     <string name="pref_play_music_favorite_alias">Short name to say</string>
     <string name="pref_play_music_favorite_alias_empty">Not set, e.g. "ride" for "play the playlist ride"</string>
-    <string name="pref_play_music_favorite_query">What to search in the player</string>
-    <string name="pref_play_music_favorite_query_empty">Not set, the short name will be searched</string>
+    <string name="pref_play_music_favorite_query">What to search, or a link</string>
+    <string name="pref_play_music_favorite_query_empty">Not set, the short name will be searched. A link shared from the player (e.g. YouTube Music) is opened directly</string>
     <string name="pref_play_music_favorite_app">Player</string>
     <string name="pref_play_music_favorite_app_empty">Default player</string>
     <string name="pref_play_music_favorite_add">Add music favorite</string>
