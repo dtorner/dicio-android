@@ -6,7 +6,7 @@ import android.provider.ContactsContract
 import android.util.Log
 import kotlinx.coroutines.flow.first
 import org.stypox.dicio.skills.telephone.TelephoneInfo.telephoneDataStore
-import org.stypox.dicio.util.StringUtils
+import org.stypox.dicio.util.AliasMatcher
 
 object FavoriteContacts {
     private val TAG = FavoriteContacts::class.simpleName
@@ -14,41 +14,23 @@ object FavoriteContacts {
     /** How many favorites can be configured in settings. */
     const val MAX_FAVORITES = 6
 
-    /** Aliases this long or longer tolerate one wrong letter from speech recognition. */
-    private const val MIN_LENGTH_FOR_TYPO = 5
-
-    private val LEADING_PREPOSITION = Regex("^(a|al)\\s+", RegexOption.IGNORE_CASE)
-
     /**
-     * Finds the favorite whose short name matches what the user said. The match is exact (ignoring
-     * case, accents and spaces), or off by one letter for aliases of at least
-     * [MIN_LENGTH_FOR_TYPO] letters, so that "casa" never matches "cata" but "trabajo" still
-     * matches "trabaja".
+     * Finds the favorite whose short name matches what the user said, see [AliasMatcher].
      * @return the matching favorite, or null to fall back to the normal contact search
      */
-    suspend fun find(context: Context, spokenNameWithArticle: String): FavoriteContact? {
-        // "llama casa" may be captured as "a casa" by the looser sentence
-        val spokenName = spokenNameWithArticle.trim().replace(LEADING_PREPOSITION, "")
+    suspend fun find(context: Context, spokenName: String): FavoriteContact? {
         if (spokenName.isBlank()) {
             return null
         }
-
         val favorites = try {
             context.telephoneDataStore.data.first().favoritesList
         } catch (e: Exception) {
             Log.e(TAG, "Could not read favorite contacts", e)
             return null
         }
-
-        return favorites
-            .filter { it.alias.isNotBlank() && it.number.isNotBlank() }
-            .map { it to StringUtils.levenshteinDistance(it.alias, spokenName) }
-            .filter { (favorite, distance) ->
-                distance == 0 ||
-                    (distance == 1 && favorite.alias.trim().length >= MIN_LENGTH_FOR_TYPO)
-            }
-            .minByOrNull { it.second }
-            ?.first
+        return AliasMatcher.findBest(favorites.filter { it.number.isNotBlank() }, spokenName) {
+            it.alias
+        }
     }
 
     /**

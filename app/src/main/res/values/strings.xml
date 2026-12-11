@@ -296,4 +296,15 @@
     <string name="pref_telephone_favorite_remove">Remove favorite</string>
     <string name="pref_telephone_favorite_add">Add favorite contact</string>
     <string name="pref_telephone_favorite_add_description">Call with a short name like "home" (%1$d of %2$d)</string>
+    <string name="pref_play_music_favorite_title">Favorite %1$d: %2$s</string>
+    <string name="pref_play_music_favorite_unnamed">no name</string>
+    <string name="pref_play_music_favorite_remove">Remove favorite</string>
+    <string name="pref_play_music_favorite_alias">Short name to say</string>
+    <string name="pref_play_music_favorite_alias_empty">Not set, e.g. "ride" for "play the playlist ride"</string>
+    <string name="pref_play_music_favorite_query">What to search in the player</string>
+    <string name="pref_play_music_favorite_query_empty">Not set, the short name will be searched</string>
+    <string name="pref_play_music_favorite_app">Player</string>
+    <string name="pref_play_music_favorite_app_empty">Default player</string>
+    <string name="pref_play_music_favorite_add">Add music favorite</string>
+    <string name="pref_play_music_favorite_add_description">Ask for a playlist, album or artist with a short name (%1$d of %2$d)</string>
 </resources>

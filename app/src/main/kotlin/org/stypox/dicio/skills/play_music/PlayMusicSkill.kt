@@ -1,17 +1,22 @@
 package org.stypox.dicio.skills.play_music
 
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.flow.first
 import org.dicio.skill.context.SkillContext
 import org.dicio.skill.skill.SkillInfo
 import org.dicio.skill.skill.SkillOutput
 import org.dicio.skill.standard.StandardRecognizerData
 import org.dicio.skill.standard.StandardRecognizerSkill
 import org.stypox.dicio.sentences.Sentences.PlayMusic
+import org.stypox.dicio.skills.play_music.PlayMusicInfo.playMusicDataStore
+import org.stypox.dicio.util.AliasMatcher
 
 class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData<PlayMusic>)
     : StandardRecognizerSkill<PlayMusic>(correspondingSkillInfo, data) {
 
     override suspend fun generateOutput(ctx: SkillContext, inputData: PlayMusic): SkillOutput {
-        val request = when (inputData) {
+        val spokenRequest = when (inputData) {
             is PlayMusic.Artist ->
                 MusicRequest(query = inputData.what.clean(), isArtist = true)
             is PlayMusic.Query ->
@@ -21,6 +26,16 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
             is PlayMusic.Anything ->
                 MusicRequest(query = "")
         }
+
+        // "pon la lista moto": a favorite's short name replaces what was said with the search
+        // configured in settings (and its player, unless the user named one)
+        val request = findFavorite(ctx.android, spokenRequest.query)?.let { favorite ->
+            MusicRequest(
+                query = favorite.query.ifBlank { favorite.alias },
+                appName = spokenRequest.appName ?: favorite.app.ifBlank { null },
+                spokenName = favorite.alias,
+            )
+        } ?: spokenRequest
 
         // "pon música" with no details: if something was already playing (paused), just resume
         // it instead of opening a player from scratch
@@ -32,6 +47,23 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
         return MusicLauncher.playFromSearch(ctx.android, request)
     }
 
+    private suspend fun findFavorite(context: Context, spoken: String): MusicFavorite? {
+        if (spoken.isBlank()) {
+            return null
+        }
+        val favorites = try {
+            context.playMusicDataStore.data.first().favoritesList
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not read music favorites", e)
+            return null
+        }
+        return AliasMatcher.findBest(favorites, spoken) { it.alias }
+    }
+
     private fun String?.clean(): String =
         this?.trim { it <= ' ' } ?: ""
+
+    companion object {
+        private val TAG = PlayMusicSkill::class.simpleName
+    }
 }

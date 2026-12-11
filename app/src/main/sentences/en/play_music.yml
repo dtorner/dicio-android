@@ -3,7 +3,7 @@ artist:
   - i want to listen to (some|the? music|songs|tracks)|something by|from .what.
 
 query:
-  - play|(put on) the? song|album|playlist|record|(radio station) .what.
+  - play|(put on) the|my? song|album|playlist|record|(radio station) .what.
   - play .what.
   - i want to listen to .what.
 

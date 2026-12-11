@@ -5,7 +5,7 @@ artist:
 query:
   - reproduce|reproducir|toca<r?> .what.
   - quiero escuchar .what.
-  - pon<me?> (la cancion)|(el tema)|(el disco)|(el album)|(la lista)|(la playlist)|(la emisora) .what.
+  - pon<me?> (la cancion)|(el tema)|(el disco)|(el album)|(la lista)|(mi lista)|(la playlist)|(mi playlist)|(la emisora) .what.
 
 query_in_app:
   - pon<me?>|reproduce|reproducir|toca<r?> .what. en .app.

@@ -24,11 +24,13 @@ import org.stypox.dicio.util.StringUtils
  * @param query the text to search for; empty means "play anything"
  * @param isArtist true if [query] is an artist name ("música de Queen")
  * @param appName the app the user said to use ("... en Spotify"), or null
+ * @param spokenName what to say back to the user, e.g. the favorite's short name
  */
 data class MusicRequest(
     val query: String,
     val isArtist: Boolean = false,
     val appName: String? = null,
+    val spokenName: String = query,
 )
 
 object MusicLauncher {
@@ -123,7 +125,7 @@ object MusicLauncher {
         }
 
         return PlayMusicOutput.Playing(
-            query = request.query,
+            query = request.spokenName,
             appLabel = target?.loadLabel(packageManager)?.toString(),
         )
     }
@@ -159,7 +161,7 @@ object MusicLauncher {
         return try {
             controller.transportControls.playFromSearch(request.query, buildExtras(request))
             PlayMusicOutput.Playing(
-                query = request.query,
+                query = request.spokenName,
                 appLabel = appLabel(packageManager, controller.packageName),
             )
         } catch (e: Exception) {

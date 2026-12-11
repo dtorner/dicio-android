@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+option java_package = "org.stypox.dicio.skills.play_music";
+option java_multiple_files = true;
+
+// Music the user can ask for with a short spoken name ("pon la lista moto"), useful because
+// speech recognition handles foreign band and song names badly.
+message MusicFavorite {
+  string alias = 1; // short name to say, e.g. "moto"
+  string query = 2; // what to search in the player, e.g. "Rock en la carretera"
+  string app = 3;   // optional player name, e.g. "Spotify"; empty = default player
+}
+
+message SkillSettingsPlayMusic {
+  repeated MusicFavorite favorites = 1; // at most MAX_FAVORITES entries
+}
