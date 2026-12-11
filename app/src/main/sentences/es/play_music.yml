@@ -1,0 +1,17 @@
+artist:
+  - pon<me?>|reproduce|reproducir|toca<r?>|escucha<r?> (musica|canciones|temas|algo|discos) de|del .what.
+  - quiero escuchar (musica|canciones|temas|algo|discos) de|del .what.
+
+query:
+  - reproduce|reproducir|toca<r?> .what.
+  - quiero escuchar .what.
+  - pon<me?> (la cancion)|(el tema)|(el disco)|(el album)|(la lista)|(la playlist)|(la emisora) .what.
+
+query_in_app:
+  - pon<me?>|reproduce|reproducir|toca<r?> .what. en .app.
+  - quiero escuchar .what. en .app.
+
+anything:
+  - pon<me?>|reproduce|reproducir|toca<r?> ((algo de)|(un poco de))? musica
+  - quiero escuchar ((algo de)|(un poco de))? musica
+  - pon<me?> algo|(alguna cancion)|(algun tema) (para escuchar)?

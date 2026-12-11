@@ -269,4 +269,13 @@
     <string name="about_contributing_description">Dicio es desarrollado por voluntarios alrededor de todo el mundo. ¡Puede ayudar contribuyendo también mejoras de código, traducciones e incluso habilidades nuevas!</string>
     <string name="about_privacy_title">Normativa de privacidad</string>
     <string name="about_privacy_description">Dicio se conecta a servicios externos sólo cuando se espera que una habilidad lo haga, o para descargar modelos de aprendizaje automático durante la configuración. Todo el procesamiento del habla se realiza localmente en el dispositivo, y la mayoría de las habilidades se pueden utilizar fuera de línea.</string>
+    <string name="skill_name_play_music">Poner música</string>
+    <string name="skill_sentence_example_play_music">Pon música de Queen</string>
+    <string name="skill_play_music_playing_anything">Poniendo música…</string>
+    <string name="skill_play_music_playing_query">Reproduciendo %1$s…</string>
+    <string name="skill_play_music_playing_query_in_app">Reproduciendo %1$s en %2$s…</string>
+    <string name="skill_play_music_resumed">Reanudando la reproducción…</string>
+    <string name="skill_play_music_no_player">Ninguna app instalada permite pedirle música</string>
+    <string name="skill_play_music_app_not_found">%1$s no está entre las apps a las que se puede pedir música</string>
+    <string name="skill_play_music_failed">No he podido abrir el reproductor</string>
 </resources>

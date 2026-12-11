@@ -9,11 +9,21 @@ import org.dicio.skill.skill.SkillOutput
 import org.dicio.skill.standard.StandardRecognizerData
 import org.dicio.skill.standard.StandardRecognizerSkill
 import org.stypox.dicio.sentences.Sentences.Media
+import org.stypox.dicio.skills.play_music.MusicLauncher
+import org.stypox.dicio.skills.play_music.MusicRequest
 
 class MediaSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData<Media>)
     : StandardRecognizerSkill<Media>(correspondingSkillInfo, data) {
 
     override suspend fun generateOutput(ctx: SkillContext, inputData: Media): SkillOutput {
+        // "play" with no media session at all (no player notification): the key event would get
+        // lost, so ask the default music player to start playing something instead.
+        // If we can't know (no notification access, null), keep the old behavior.
+        if (inputData is Media.Play &&
+            MusicLauncher.hasActiveMediaSession(ctx.android) == false) {
+            return MusicLauncher.playFromSearch(ctx.android, MusicRequest(query = ""))
+        }
+
         val audioManager = getSystemService(ctx.android, AudioManager::class.java)
             ?: return MediaOutput(performedAction = null) // no media session found
 

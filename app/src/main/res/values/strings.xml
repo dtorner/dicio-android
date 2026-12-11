@@ -281,4 +281,13 @@
     <string name="about_privacy_title">Privacy policy</string>
     <string name="about_privacy_description">Dicio connects to external services only when a skill is expected to do so, or to download machine learning models during setup. All speech processing is performed locally on-device, and most skills can be used offline.</string>
     <string name="about_privacy_link" translatable="false">https://stypox.org/dicio-privacy-policy.html</string>
+    <string name="skill_name_play_music">Play music</string>
+    <string name="skill_sentence_example_play_music">Play music by Queen</string>
+    <string name="skill_play_music_playing_anything">Playing music…</string>
+    <string name="skill_play_music_playing_query">Playing %1$s…</string>
+    <string name="skill_play_music_playing_query_in_app">Playing %1$s on %2$s…</string>
+    <string name="skill_play_music_resumed">Resuming playback…</string>
+    <string name="skill_play_music_no_player">No installed app can play music on request</string>
+    <string name="skill_play_music_app_not_found">%1$s is not among the apps that can play music on request</string>
+    <string name="skill_play_music_failed">Could not start the music player</string>
 </resources>

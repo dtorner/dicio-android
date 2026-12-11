@@ -1,0 +1,16 @@
+artist:
+  - play|(put on) (some|the? music|songs|tracks)|something by|from .what.
+  - i want to listen to (some|the? music|songs|tracks)|something by|from .what.
+
+query:
+  - play|(put on) the? song|album|playlist|record|(radio station) .what.
+  - play .what.
+  - i want to listen to .what.
+
+query_in_app:
+  - play|(put on) .what. on|in|with .app.
+
+anything:
+  - play|(put on) some|any? music
+  - play|(put on) something
+  - i want to listen to some|any? music

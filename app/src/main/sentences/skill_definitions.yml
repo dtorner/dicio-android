@@ -45,6 +45,25 @@ skills:
       - id: previous
       - id: next
 
+  - id: play_music
+    specificity: medium
+    sentences:
+      - id: artist
+        captures:
+          - id: what
+            type: string
+      - id: query
+        captures:
+          - id: what
+            type: string
+      - id: query_in_app
+        captures:
+          - id: what
+            type: string
+          - id: app
+            type: string
+      - id: anything
+
   - id: joke
     specificity: high
     sentences:
