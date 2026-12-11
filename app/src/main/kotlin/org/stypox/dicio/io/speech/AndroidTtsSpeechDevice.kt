@@ -1,11 +1,16 @@
 package org.stypox.dicio.io.speech
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat.getSystemService
 import org.dicio.skill.context.SpeechOutputDevice
 import org.stypox.dicio.R
 import java.util.Locale
@@ -16,6 +21,11 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
     private val runnablesWhenFinished: MutableList<Runnable> = ArrayList()
     private var lastUtteranceId = 0
 
+    // lower other apps' audio (e.g. music) while speaking, so answers are understandable in a helmet
+    private val audioManager: AudioManager? = getSystemService(context, AudioManager::class.java)
+    private var focusRequest: AudioFocusRequest? = null
+    private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { }
+
     init {
         textToSpeech = TextToSpeech(context) { status: Int ->
             if (status == TextToSpeech.SUCCESS) {
@@ -23,12 +33,14 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
                     val errorCode = setLanguage(locale)
                     if (errorCode >= 0) { // errors are -1 or -2
                         initializedCorrectly = true
+                        setAudioAttributes(SPEECH_ATTRIBUTES)
                         setOnUtteranceProgressListener(object :
                             UtteranceProgressListener() {
                             override fun onStart(utteranceId: String) {}
                             override fun onDone(utteranceId: String) {
                                 if ("dicio_$lastUtteranceId" == utteranceId) {
                                     // run only when the last enqueued utterance is finished
+                                    abandonAudioFocus()
                                     for (runnable in runnablesWhenFinished) {
                                         runnable.run()
                                     }
@@ -39,6 +51,7 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
                             @Suppress("OVERRIDE_DEPRECATION")
                             @Deprecated("")
                             override fun onError(utteranceId: String) {
+                                abandonAudioFocus()
                             }
                         })
                     } else {
@@ -56,6 +69,7 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
     override fun speak(speechOutput: String) {
         if (initializedCorrectly) {
             lastUtteranceId += 1
+            requestAudioFocus()
             textToSpeech?.speak(
                 speechOutput, TextToSpeech.QUEUE_ADD, null,
                 "dicio_$lastUtteranceId"
@@ -67,6 +81,7 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
 
     override fun stopSpeaking() {
         textToSpeech?.stop()
+        abandonAudioFocus()
     }
 
     override val isSpeaking: Boolean
@@ -80,7 +95,39 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
         }
     }
 
+    private fun requestAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (focusRequest != null) return // already holding it
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(SPEECH_ATTRIBUTES)
+                .setOnAudioFocusChangeListener { }
+                .build()
+            focusRequest = request
+            am.requestAudioFocus(request)
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(
+                legacyFocusListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+            )
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            focusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            am.abandonAudioFocus(legacyFocusListener)
+        }
+    }
+
     override fun cleanup() {
+        abandonAudioFocus()
         textToSpeech?.apply {
             shutdown()
             textToSpeech = null
@@ -94,5 +141,10 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
 
     companion object {
         val TAG: String = AndroidTtsSpeechDevice::class.simpleName!!
+
+        private val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
     }
 }

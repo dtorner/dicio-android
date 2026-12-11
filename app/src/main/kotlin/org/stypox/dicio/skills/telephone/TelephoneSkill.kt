@@ -22,6 +22,20 @@ class TelephoneSkill(
         val userContactName = when (inputData) {
             is Telephone.Dial -> inputData.who?.trim { it <= ' ' } ?: ""
         }
+
+        // short names configured in settings ("casa", "mamá") come first: they are matched
+        // almost exactly and are much easier for speech recognition than full contact names.
+        // Calling always goes through the usual spoken confirmation.
+        FavoriteContacts.find(ctx.android, userContactName)?.let { favorite ->
+            val spokenName = if (favorite.name.isBlank() ||
+                favorite.name.equals(favorite.alias, ignoreCase = true)) {
+                favorite.alias
+            } else {
+                "${favorite.alias}, ${favorite.name}"
+            }
+            return ConfirmCallOutput(spokenName, favorite.number, yesNoData)
+        }
+
         val contacts = Contact.getFilteredSortedContacts(contentResolver, userContactName)
         val validContacts = ArrayList<Pair<String, List<String>>>()
 

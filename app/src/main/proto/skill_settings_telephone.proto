@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+option java_package = "org.stypox.dicio.skills.telephone";
+option java_multiple_files = true;
+
+// A contact the user can call with a short spoken name (e.g. "casa", "mamá"), which speech
+// recognition understands much better than full names, especially in noisy places.
+message FavoriteContact {
+  string alias = 1;  // short name to say, e.g. "casa"
+  string name = 2;   // contact display name, read back when asking for confirmation
+  string number = 3; // phone number to call
+}
+
+message SkillSettingsTelephone {
+  repeated FavoriteContact favorites = 1; // at most MAX_FAVORITES entries
+}

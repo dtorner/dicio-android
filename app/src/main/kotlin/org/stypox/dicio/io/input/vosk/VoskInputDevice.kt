@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import org.stypox.dicio.BuildConfig
 import org.stypox.dicio.di.LocaleManager
+import org.stypox.dicio.io.input.BluetoothMicRouter
 import org.stypox.dicio.io.input.InputEvent
 import org.stypox.dicio.io.input.SttInputDevice
 import org.stypox.dicio.io.input.SttState
@@ -78,6 +79,7 @@ class VoskInputDevice(
 
     private var operationsJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Default)
+    private val bluetoothMicRouter = BluetoothMicRouter(appContext)
 
     private val filesDir: File = appContext.filesDir
     private val cacheDir: File = appContext.cacheDir
@@ -421,7 +423,21 @@ class VoskInputDevice(
         eventListener: (InputEvent) -> Unit,
     ) {
         _state.value = Listening(speechService, eventListener)
-        speechService.startListening(VoskListener(this, eventListener, silencesBeforeStop.value, speechService))
+        scope.launch {
+            // pause other audio and switch to the Bluetooth headset mic (if any) before listening,
+            // so that the first words are not lost while the SCO link comes up
+            bluetoothMicRouter.acquire()
+
+            // stopListening() may have been called while waiting for the headset
+            val s = _state.value
+            if (s is Listening && s.speechService === speechService) {
+                speechService.startListening(
+                    VoskListener(this@VoskInputDevice, eventListener, silencesBeforeStop.value, speechService)
+                )
+            } else {
+                bluetoothMicRouter.release()
+            }
+        }
     }
 
     /**
@@ -435,6 +451,7 @@ class VoskInputDevice(
     ) {
         _state.value = Loaded(speechService)
         speechService.stop()
+        bluetoothMicRouter.release()
         if (sendNoneEvent) {
             eventListener(InputEvent.None)
         }

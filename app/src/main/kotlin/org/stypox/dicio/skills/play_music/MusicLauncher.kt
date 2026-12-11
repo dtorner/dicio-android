@@ -8,7 +8,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.media.AudioManager
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
@@ -39,13 +42,20 @@ object MusicLauncher {
      * notification listener the media skill relies on.
      * @return true or false if known, null if Dicio has no notification access and can't know
      */
-    fun hasActiveMediaSession(context: Context): Boolean? {
+    fun hasActiveMediaSession(context: Context): Boolean? =
+        activeSessions(context)?.isNotEmpty()
+
+    /**
+     * @return the media sessions of other apps, most recently active first, or null if Dicio has
+     * no notification access
+     */
+    private fun activeSessions(context: Context): List<MediaController>? {
         val sessionManager = getSystemService(context, MediaSessionManager::class.java)
             ?: return null
         return try {
             sessionManager.getActiveSessions(
                 ComponentName(context, MediaNotificationListener::class.java)
-            ).isNotEmpty()
+            )
         } catch (e: SecurityException) {
             null // notification access not granted
         }
@@ -73,6 +83,10 @@ object MusicLauncher {
      * used). Spotify, YouTube Music, VLC and most other players support it.
      */
     fun playFromSearch(context: Context, request: MusicRequest): PlayMusicOutput {
+        // if the player is already open, talk to it directly: nothing needs to be shown on screen,
+        // so this also works with the phone locked in a pocket
+        tryPlayInActiveSession(context, request)?.let { return it }
+
         val intent = buildIntent(request)
         val packageManager = context.packageManager
 
@@ -114,23 +128,79 @@ object MusicLauncher {
         )
     }
 
+    /**
+     * Uses [android.media.session.MediaController.TransportControls.playFromSearch] on the
+     * session of the requested app (or of the most recent player if no app was named), if that
+     * session declares it supports searching.
+     * @return the output if the request was sent, null to fall back to the intent
+     */
+    private fun tryPlayInActiveSession(
+        context: Context,
+        request: MusicRequest,
+    ): PlayMusicOutput.Playing? {
+        val packageManager = context.packageManager
+        val candidates = (activeSessions(context) ?: return null).filter { controller ->
+            val actions = controller.playbackState?.actions ?: 0L
+            actions and PlaybackState.ACTION_PLAY_FROM_SEARCH != 0L
+        }
+
+        val appName = request.appName
+        val controller = if (appName != null) {
+            candidates
+                .map { it to StringUtils.customStringDistance(
+                    appName, appLabel(packageManager, it.packageName)) }
+                .filter { it.second <= MAX_APP_NAME_DISTANCE }
+                .minByOrNull { it.second }
+                ?.first
+        } else {
+            candidates.firstOrNull()
+        } ?: return null
+
+        return try {
+            controller.transportControls.playFromSearch(request.query, buildExtras(request))
+            PlayMusicOutput.Playing(
+                query = request.query,
+                appLabel = appLabel(packageManager, controller.packageName),
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "playFromSearch failed on ${controller.packageName}", e)
+            null
+        }
+    }
+
+    private fun appLabel(packageManager: PackageManager, packageName: String): String =
+        try {
+            packageManager.getApplicationLabel(
+                packageManager.getApplicationInfo(packageName, 0)
+            ).toString()
+        } catch (e: PackageManager.NameNotFoundException) {
+            packageName
+        }
+
     private fun buildIntent(request: MusicRequest): Intent {
         val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        intent.putExtra(SearchManager.QUERY, request.query)
+        intent.putExtras(buildExtras(request))
+        return intent
+    }
+
+    /** The same extras are used both by the intent and by the media session request. */
+    private fun buildExtras(request: MusicRequest): Bundle {
+        val extras = Bundle()
+        extras.putString(SearchManager.QUERY, request.query)
 
         if (request.query.isEmpty()) {
             // "any" mode: empty query + generic focus => the app plays whatever it wants
-            intent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            extras.putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
         } else if (request.isArtist) {
             // "artist" mode: the app looks for the artist instead of doing a free text search
-            intent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS,
+            extras.putString(MediaStore.EXTRA_MEDIA_FOCUS,
                 MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE)
-            intent.putExtra(MediaStore.EXTRA_MEDIA_ARTIST, request.query)
+            extras.putString(MediaStore.EXTRA_MEDIA_ARTIST, request.query)
         }
         // otherwise "unstructured" mode: no focus, the app interprets the query freely
 
-        return intent
+        return extras
     }
 
     private fun findMostSimilarHandler(
