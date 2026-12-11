@@ -80,6 +80,22 @@ object PlayMusicInfo : SkillInfo("play_music") {
         val unnamed = stringResource(R.string.pref_play_music_favorite_unnamed)
 
         Column {
+            StringSetting(
+                title = stringResource(R.string.pref_play_music_default_query),
+                descriptionWhenEmpty = stringResource(
+                    R.string.pref_play_music_default_query_empty
+                ),
+            ).Render(
+                value = data.defaultQuery,
+                onValueChange = { v ->
+                    scope.launch {
+                        dataStore.updateData {
+                            it.toBuilder().setDefaultQuery(v.trim()).build()
+                        }
+                    }
+                },
+            )
+
             data.favoritesList.forEachIndexed { index, favorite ->
                 // key: so that each row's dialogs follow their favorite when one is removed
                 key(index, data.favoritesCount) {

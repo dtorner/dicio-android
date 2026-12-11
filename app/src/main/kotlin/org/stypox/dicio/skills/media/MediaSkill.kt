@@ -10,7 +10,7 @@ import org.dicio.skill.standard.StandardRecognizerData
 import org.dicio.skill.standard.StandardRecognizerSkill
 import org.stypox.dicio.sentences.Sentences.Media
 import org.stypox.dicio.skills.play_music.MusicLauncher
-import org.stypox.dicio.skills.play_music.MusicRequest
+import org.stypox.dicio.skills.play_music.PlayMusicSkill
 
 class MediaSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData<Media>)
     : StandardRecognizerSkill<Media>(correspondingSkillInfo, data) {
@@ -21,7 +21,8 @@ class MediaSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizerData
         // If we can't know (no notification access, null), keep the old behavior.
         if (inputData is Media.Play &&
             MusicLauncher.hasActiveMediaSession(ctx.android) == false) {
-            return MusicLauncher.playFromSearch(ctx.android, MusicRequest(query = ""))
+            return MusicLauncher.playFromSearch(
+                ctx.android, PlayMusicSkill.requestForAnything(ctx.android))
         }
 
         val audioManager = getSystemService(ctx.android, AudioManager::class.java)

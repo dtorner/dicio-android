@@ -295,4 +295,6 @@
     <string name="pref_play_music_favorite_app_empty">El reproductor por defecto</string>
     <string name="pref_play_music_favorite_add">Añadir favorito de música</string>
     <string name="pref_play_music_favorite_add_description">Pide una lista, disco o artista con un nombre corto (%1$d de %2$d)</string>
+    <string name="pref_play_music_default_query">Música si no dices cuál</string>
+    <string name="pref_play_music_default_query_empty">Vacío: elige el reproductor (algunos, como YouTube Music, entonces no hacen nada)</string>
 </resources>

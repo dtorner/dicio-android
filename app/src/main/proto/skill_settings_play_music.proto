@@ -13,4 +13,7 @@ message MusicFavorite {
 
 message SkillSettingsPlayMusic {
   repeated MusicFavorite favorites = 1; // at most MAX_FAVORITES entries
+  // what to search when asked for music without saying what ("pon música") and nothing is
+  // paused; empty = let the player choose (some players, e.g. YouTube Music, then do nothing)
+  string default_query = 2;
 }

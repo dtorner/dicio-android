@@ -44,7 +44,11 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
             return PlayMusicOutput.Resumed
         }
 
-        return MusicLauncher.playFromSearch(ctx.android, request)
+        return MusicLauncher.playFromSearch(
+            ctx.android,
+            if (request.query.isEmpty()) requestForAnything(ctx.android, request.appName)
+            else request
+        )
     }
 
     private suspend fun findFavorite(context: Context, spoken: String): MusicFavorite? {
@@ -65,5 +69,20 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
 
     companion object {
         private val TAG = PlayMusicSkill::class.simpleName
+
+        /**
+         * The request for "pon música" without saying what: the default search configured in
+         * settings if any, otherwise an empty search (the player chooses). The spoken name stays
+         * empty so the answer is just "Poniendo música…".
+         */
+        suspend fun requestForAnything(context: Context, appName: String? = null): MusicRequest {
+            val defaultQuery = try {
+                context.playMusicDataStore.data.first().defaultQuery.trim()
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not read default music search", e)
+                ""
+            }
+            return MusicRequest(query = defaultQuery, appName = appName, spokenName = "")
+        }
     }
 }

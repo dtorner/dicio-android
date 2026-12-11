@@ -307,4 +307,6 @@
     <string name="pref_play_music_favorite_app_empty">Default player</string>
     <string name="pref_play_music_favorite_add">Add music favorite</string>
     <string name="pref_play_music_favorite_add_description">Ask for a playlist, album or artist with a short name (%1$d of %2$d)</string>
+    <string name="pref_play_music_default_query">Music when you don\'t say what</string>
+    <string name="pref_play_music_default_query_empty">Not set: the player chooses (some players, like YouTube Music, then do nothing)</string>
 </resources>

@@ -16,6 +16,12 @@ import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat.getSystemService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.stypox.dicio.skills.media.MediaNotificationListener
 import org.stypox.dicio.util.StringUtils
 
@@ -38,6 +44,12 @@ object MusicLauncher {
 
     /** Same threshold [org.stypox.dicio.skills.open.OpenSkill] uses to match app names. */
     private const val MAX_APP_NAME_DISTANCE = 5
+
+    private val nudgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private const val NUDGE_TIMEOUT_MILLIS = 8000L
+    private const val NUDGE_POLL_MILLIS = 250L
+    private const val NUDGE_GRACE_MILLIS = 1500L
 
     /**
      * Tells whether some app currently has a media session (playing or paused), using the same
@@ -84,7 +96,7 @@ object MusicLauncher {
      * standard [MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH] (the same one Google Assistant
      * used). Spotify, YouTube Music, VLC and most other players support it.
      */
-    fun playFromSearch(context: Context, request: MusicRequest): PlayMusicOutput {
+    suspend fun playFromSearch(context: Context, request: MusicRequest): PlayMusicOutput {
         // if the player is already open, talk to it directly: nothing needs to be shown on screen,
         // so this also works with the phone locked in a pocket
         tryPlayInActiveSession(context, request)?.let { return it }
@@ -123,6 +135,15 @@ object MusicLauncher {
             Log.e(TAG, "Not allowed to start music player", e)
             return PlayMusicOutput.Failed
         }
+
+        // Some players (e.g. YouTube Music) just open and wait instead of playing. Wait for the
+        // player's media session to appear and ask it again to play, through the session.
+        val packageToWatch = target?.activityInfo?.packageName
+            ?: packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName
+                ?.takeIf { it != "android" } // "android" is the app chooser, not a player
+        // in the background, so that Dicio can answer right away
+        nudgeScope.launch { nudgeWhenSessionAppears(context, request, packageToWatch) }
 
         return PlayMusicOutput.Playing(
             query = request.spokenName,
@@ -167,6 +188,52 @@ object MusicLauncher {
         } catch (e: Exception) {
             Log.e(TAG, "playFromSearch failed on ${controller.packageName}", e)
             null
+        }
+    }
+
+    /**
+     * Polls (for at most [NUDGE_TIMEOUT_MILLIS]) for a media session of [packageName] (or of any
+     * app if null) and, if it is not already playing, sends playFromSearch (or play, when there
+     * is no query) to it. Does nothing without notification access.
+     */
+    private suspend fun nudgeWhenSessionAppears(
+        context: Context,
+        request: MusicRequest,
+        packageName: String?,
+    ) {
+        if (activeSessions(context) == null) {
+            return // no notification access: can't see sessions
+        }
+
+        val controller = withTimeoutOrNull(NUDGE_TIMEOUT_MILLIS) {
+            var found: MediaController? = null
+            while (found == null) {
+                found = activeSessions(context)?.firstOrNull {
+                    packageName == null || it.packageName == packageName
+                }
+                if (found == null) {
+                    delay(NUDGE_POLL_MILLIS)
+                }
+            }
+            found
+        } ?: return
+
+        // give the player a moment to handle the intent by itself
+        delay(NUDGE_GRACE_MILLIS)
+        if (controller.playbackState?.state == PlaybackState.STATE_PLAYING) {
+            return // it worked without help
+        }
+
+        try {
+            val actions = controller.playbackState?.actions ?: 0L
+            if (request.query.isNotEmpty() &&
+                actions and PlaybackState.ACTION_PLAY_FROM_SEARCH != 0L) {
+                controller.transportControls.playFromSearch(request.query, buildExtras(request))
+            } else {
+                controller.transportControls.play()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not nudge ${controller.packageName} to play", e)
         }
     }
 
