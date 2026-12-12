@@ -1,6 +1,9 @@
 package org.stypox.dicio.skills.play_music
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.net.Uri
 import android.util.Log
 import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.Dispatchers
@@ -47,13 +50,24 @@ object YouTubeMusicSearch {
         OTHER,
     }
 
-    fun isInstalled(packageManager: PackageManager): Boolean =
-        try {
-            packageManager.getApplicationInfo(PACKAGE, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
+    /**
+     * The YouTube Music activity that opens music.youtube.com links, or null if not installed.
+     * Asking which apps open such a link works even where looking the package up by name fails
+     * (on some phones getApplicationInfo() reported it as not installed although it was).
+     */
+    fun findApp(packageManager: PackageManager): ResolveInfo? {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(WATCH_URL + "dQw4w9WgXcQ"))
+        val handlers = try {
+            packageManager.queryIntentActivities(intent, 0)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not query link handlers", e)
+            return null
         }
+        return handlers.firstOrNull { it.activityInfo.packageName == PACKAGE }
+            ?: handlers.firstOrNull {
+                it.loadLabel(packageManager).toString().contains("YouTube Music", ignoreCase = true)
+            }
+    }
 
     suspend fun findSong(apiKey: String, query: String): Result = withContext(Dispatchers.IO) {
         val region = Locale.getDefault().country

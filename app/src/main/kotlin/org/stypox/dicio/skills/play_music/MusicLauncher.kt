@@ -32,12 +32,14 @@ import org.stypox.dicio.util.StringUtils
  * @param isArtist true if [query] is an artist name ("música de Queen")
  * @param appName the app the user said to use ("... en Spotify"), or null
  * @param spokenName what to say back to the user, e.g. the favorite's short name
+ * @param targetPackage open links exactly with this app (already resolved), or null
  */
 data class MusicRequest(
     val query: String,
     val isArtist: Boolean = false,
     val appName: String? = null,
     val spokenName: String = query,
+    val targetPackage: String? = null,
 )
 
 object MusicLauncher {
@@ -227,12 +229,13 @@ object MusicLauncher {
             return null
         }
         val apiKey = PlayMusicSkill.youTubeApiKey(context)
-        val packageManager = context.packageManager
-        if (apiKey.isEmpty() || !YouTubeMusicSearch.isInstalled(packageManager)) {
+        if (apiKey.isEmpty()) {
             return null
         }
+        val packageManager = context.packageManager
+        val youTubeMusic = YouTubeMusicSearch.findApp(packageManager) ?: return null
 
-        val youTubeMusicLabel = appLabel(packageManager, YouTubeMusicSearch.PACKAGE)
+        val youTubeMusicLabel = youTubeMusic.loadLabel(packageManager).toString()
         val appName = request.appName
         if (appName != null &&
             StringUtils.customStringDistance(appName, youTubeMusicLabel) > MAX_APP_NAME_DISTANCE) {
@@ -245,6 +248,7 @@ object MusicLauncher {
                 request.copy(
                     query = result.link,
                     appName = youTubeMusicLabel,
+                    targetPackage = youTubeMusic.activityInfo.packageName,
                     // say what was found, unless it's a favorite (then say its short name)
                     spokenName = if (request.spokenName == request.query) result.title
                     else request.spokenName,
@@ -264,12 +268,11 @@ object MusicLauncher {
     suspend fun diagnoseYouTube(context: Context): String {
         val apiKey = PlayMusicSkill.youTubeApiKey(context)
         val packageManager = context.packageManager
-        val installed = YouTubeMusicSearch.isInstalled(packageManager)
+        val app = YouTubeMusicSearch.findApp(packageManager)
         val lines = mutableListOf(
             "API key: " + if (apiKey.isEmpty()) "EMPTY" else "${apiKey.length} chars",
-            "YouTube Music (${YouTubeMusicSearch.PACKAGE}): " +
-                if (installed) "installed, label \"${appLabel(packageManager,
-                    YouTubeMusicSearch.PACKAGE)}\"" else "NOT FOUND",
+            "YouTube Music: " + if (app == null) "NOT FOUND" else
+                "${app.loadLabel(packageManager)} (${app.activityInfo.packageName})",
         )
         if (apiKey.isNotEmpty()) {
             lines += "Search \"queen\": " + when (val r = YouTubeMusicSearch.findSong(apiKey, "queen")) {
@@ -287,7 +290,10 @@ object MusicLauncher {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         var appLabel: String? = null
-        if (request.appName != null) {
+        if (request.targetPackage != null) {
+            intent.setPackage(request.targetPackage)
+            appLabel = request.appName
+        } else if (request.appName != null) {
             val handlers = packageManager.queryIntentActivities(intent, 0)
             val target = findMostSimilarHandler(packageManager, handlers, request.appName)
                 ?: return PlayMusicOutput.AppNotFound(request.appName)

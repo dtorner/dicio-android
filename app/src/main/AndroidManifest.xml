@@ -34,6 +34,19 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- allowBackup=false because of a critical nasty bug: https://medium.com/p/924c91bafcac -->
+    <!-- package visibility for players, in addition to QUERY_ALL_PACKAGES, which some phones
+         don't honor completely -->
+    <queries>
+        <package android:name="com.google.android.apps.youtube.music" />
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="music.youtube.com" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="false"
