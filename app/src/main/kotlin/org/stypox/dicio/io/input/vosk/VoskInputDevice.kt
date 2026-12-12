@@ -79,7 +79,8 @@ class VoskInputDevice(
 
     private var operationsJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Default)
-    private val bluetoothMicRouter = BluetoothMicRouter(appContext)
+    // whether this device holds the shared headset audio route (released exactly once)
+    private val holdsAudioRoute = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val filesDir: File = appContext.filesDir
     private val cacheDir: File = appContext.cacheDir
@@ -426,7 +427,9 @@ class VoskInputDevice(
         scope.launch {
             // pause other audio and switch to the Bluetooth headset mic (if any) before listening,
             // so that the first words are not lost while the SCO link comes up
-            bluetoothMicRouter.acquire()
+            if (!holdsAudioRoute.getAndSet(true)) {
+                BluetoothMicRouter.acquire(appContext)
+            }
 
             // stopListening() may have been called while waiting for the headset
             val s = _state.value
@@ -435,7 +438,7 @@ class VoskInputDevice(
                     VoskListener(this@VoskInputDevice, eventListener, silencesBeforeStop.value, speechService)
                 )
             } else {
-                bluetoothMicRouter.release()
+                releaseAudioRoute()
             }
         }
     }
@@ -451,9 +454,15 @@ class VoskInputDevice(
     ) {
         _state.value = Loaded(speechService)
         speechService.stop()
-        bluetoothMicRouter.release()
+        releaseAudioRoute()
         if (sendNoneEvent) {
             eventListener(InputEvent.None)
+        }
+    }
+
+    private fun releaseAudioRoute() {
+        if (holdsAudioRoute.getAndSet(false)) {
+            BluetoothMicRouter.release()
         }
     }
 

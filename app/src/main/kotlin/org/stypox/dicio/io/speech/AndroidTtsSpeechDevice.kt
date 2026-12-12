@@ -11,6 +11,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat.getSystemService
+import org.stypox.dicio.io.input.BluetoothMicRouter
 import org.dicio.skill.context.SpeechOutputDevice
 import org.stypox.dicio.R
 import java.util.Locale
@@ -24,6 +25,7 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
     // lower other apps' audio (e.g. music) while speaking, so answers are understandable in a helmet
     private val audioManager: AudioManager? = getSystemService(context, AudioManager::class.java)
     private var focusRequest: AudioFocusRequest? = null
+    @Volatile private var holdsHeadsetRoute = false
     private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { }
 
     init {
@@ -70,6 +72,14 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
         if (initializedCorrectly) {
             lastUtteranceId += 1
             requestAudioFocus()
+            // if listening went through the helmet's microphone, answer through the same link
+            // instead of jumping to the phone speaker and then to the headset's music channel
+            if (!holdsHeadsetRoute && BluetoothMicRouter.retainIfRouted()) {
+                holdsHeadsetRoute = true
+            }
+            textToSpeech?.setAudioAttributes(
+                if (holdsHeadsetRoute) HEADSET_SPEECH_ATTRIBUTES else SPEECH_ATTRIBUTES
+            )
             textToSpeech?.speak(
                 speechOutput, TextToSpeech.QUEUE_ADD, null,
                 "dicio_$lastUtteranceId"
@@ -116,6 +126,10 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
     }
 
     private fun abandonAudioFocus() {
+        if (holdsHeadsetRoute) {
+            holdsHeadsetRoute = false
+            BluetoothMicRouter.release()
+        }
         val am = audioManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest?.let { am.abandonAudioFocusRequest(it) }
@@ -141,6 +155,12 @@ class AndroidTtsSpeechDevice(private var context: Context, locale: Locale) : Spe
 
     companion object {
         val TAG: String = AndroidTtsSpeechDevice::class.simpleName!!
+
+        // played through the headset's SCO (call) link, which is already open after listening
+        private val HEADSET_SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
 
         private val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANT)

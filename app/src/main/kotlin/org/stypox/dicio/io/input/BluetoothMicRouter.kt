@@ -8,43 +8,80 @@ import android.media.AudioManager
 import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat.getSystemService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * While Dicio listens:
- * - asks other apps to pause their audio (transient audio focus), so music doesn't cover the
- *   assistant and the user can hear the "listening" sound;
- * - if a Bluetooth headset with a microphone is connected (e.g. a helmet intercom), routes the
- *   microphone to it through a SCO link, so the phone's own microphone (in a pocket, with wind
- *   noise) is not used.
+ * Audio route shared by listening (microphone) and speaking (TTS) while a Bluetooth headset with
+ * a microphone is connected (e.g. a helmet intercom):
+ * - while held, other apps' audio is paused (transient audio focus);
+ * - the microphone is routed to the headset through a SCO link, so the phone's own microphone
+ *   (in a pocket, with wind noise) is not used;
+ * - the TTS can play through the same SCO link ([retainIfRouted]), so the audio doesn't jump
+ *   between the headset's call channel, the phone speaker and the headset's music channel
+ *   between listening and answering.
  *
- * Everything is undone by [release]. Both methods are safe to call more than once.
+ * Holders are counted; when the last one releases, the route is kept for [LINGER_MILLIS] in case
+ * the next step (answer, follow-up question) needs it again, and only then torn down.
  */
-class BluetoothMicRouter(context: Context) {
-    private val audioManager: AudioManager? = getSystemService(context, AudioManager::class.java)
+object BluetoothMicRouter {
+    private val TAG = BluetoothMicRouter::class.simpleName
+    private const val SCO_CONNECT_TIMEOUT_MILLIS = 1500L
+    private const val SCO_SETTLE_MILLIS = 200L
+    private const val POLL_MILLIS = 50L
+    private const val LINGER_MILLIS = 1500L
 
-    private var acquired = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var audioManager: AudioManager? = null
+
+    private var holders = 0
+    private var pendingRelease: Job? = null
+    private var setUp = false // focus requested and, if possible, SCO routed
     private var routedToBluetooth = false
     private var usedLegacySco = false
     private var previousMode = AudioManager.MODE_NORMAL
     private var focusRequest: AudioFocusRequest? = null
     private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { }
 
+    private fun init(context: Context) {
+        if (audioManager == null) {
+            audioManager = getSystemService(context.applicationContext, AudioManager::class.java)
+        }
+    }
+
+    /** Whether the route currently goes through a Bluetooth headset (SCO). */
+    val isRoutedToBluetooth: Boolean
+        @Synchronized get() = routedToBluetooth
+
     /**
-     * Pauses other audio and, if possible, routes the microphone to the Bluetooth headset,
-     * waiting (at most [SCO_CONNECT_TIMEOUT_MILLIS]) for the link to be up so that the first
-     * words are not lost.
+     * For listening: pauses other audio and, if possible, routes the microphone to the Bluetooth
+     * headset, waiting (at most [SCO_CONNECT_TIMEOUT_MILLIS]) for the link to be up so that the
+     * first words are not lost. Must be balanced by [release].
      */
-    suspend fun acquire() {
+    suspend fun acquire(context: Context) {
+        init(context)
         val am = audioManager ?: return
-        synchronized(this) {
-            if (acquired) return
-            acquired = true
+        val needsSetUp = synchronized(this) {
+            holders += 1
+            pendingRelease?.cancel()
+            pendingRelease = null
+            if (setUp) {
+                false
+            } else {
+                setUp = true
+                true
+            }
+        }
+        if (!needsSetUp) {
+            return // already routed (e.g. the TTS just finished answering)
         }
 
         requestAudioFocus(am)
-
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 routeModern(am)
@@ -58,13 +95,44 @@ class BluetoothMicRouter(context: Context) {
         }
     }
 
-    fun release() {
-        val am = audioManager ?: return
-        synchronized(this) {
-            if (!acquired) return
-            acquired = false
+    /**
+     * For speaking: if the route currently goes through the Bluetooth headset, keeps it up while
+     * speaking. Never sets up a new route (that would delay the answer). Must be balanced by
+     * [release] only if it returned true.
+     */
+    @Synchronized
+    fun retainIfRouted(): Boolean {
+        if (!setUp || !routedToBluetooth) {
+            return false
         }
+        holders += 1
+        pendingRelease?.cancel()
+        pendingRelease = null
+        return true
+    }
 
+    @Synchronized
+    fun release() {
+        if (holders == 0) {
+            return
+        }
+        holders -= 1
+        if (holders > 0 || !setUp) {
+            return
+        }
+        pendingRelease?.cancel()
+        pendingRelease = scope.launch {
+            delay(LINGER_MILLIS)
+            synchronized(this@BluetoothMicRouter) {
+                if (holders == 0) {
+                    tearDown()
+                }
+            }
+        }
+    }
+
+    private fun tearDown() {
+        val am = audioManager ?: return
         try {
             if (routedToBluetooth) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !usedLegacySco) {
@@ -82,8 +150,9 @@ class BluetoothMicRouter(context: Context) {
         } finally {
             routedToBluetooth = false
             usedLegacySco = false
+            setUp = false
+            pendingRelease = null
         }
-
         abandonAudioFocus(am)
     }
 
@@ -100,7 +169,7 @@ class BluetoothMicRouter(context: Context) {
             Log.w(TAG, "setCommunicationDevice refused the Bluetooth headset")
             return
         }
-        routedToBluetooth = true
+        synchronized(this) { routedToBluetooth = true }
 
         // the request is asynchronous, wait for the device to actually be selected
         withTimeoutOrNull(SCO_CONNECT_TIMEOUT_MILLIS) {
@@ -125,8 +194,10 @@ class BluetoothMicRouter(context: Context) {
         am.startBluetoothSco()
         @Suppress("DEPRECATION")
         am.isBluetoothScoOn = true
-        routedToBluetooth = true
-        usedLegacySco = true
+        synchronized(this) {
+            routedToBluetooth = true
+            usedLegacySco = true
+        }
 
         // there is no simple synchronous way to know when the link is up: wait a fixed time
         delay(SCO_CONNECT_TIMEOUT_MILLIS)
@@ -163,12 +234,5 @@ class BluetoothMicRouter(context: Context) {
             @Suppress("DEPRECATION")
             am.abandonAudioFocus(legacyFocusListener)
         }
-    }
-
-    companion object {
-        private val TAG = BluetoothMicRouter::class.simpleName
-        private const val SCO_CONNECT_TIMEOUT_MILLIS = 1500L
-        private const val SCO_SETTLE_MILLIS = 200L
-        private const val POLL_MILLIS = 50L
     }
 }
