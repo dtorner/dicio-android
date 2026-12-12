@@ -79,6 +79,8 @@ class VoskInputDevice(
 
     private var operationsJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Default)
+    // appContext is only a constructor parameter, keep it for the headset audio route
+    private val routeContext: Context = appContext
     // whether this device holds the shared headset audio route (released exactly once)
     private val holdsAudioRoute = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -428,7 +430,7 @@ class VoskInputDevice(
             // pause other audio and switch to the Bluetooth headset mic (if any) before listening,
             // so that the first words are not lost while the SCO link comes up
             if (!holdsAudioRoute.getAndSet(true)) {
-                BluetoothMicRouter.acquire(appContext)
+                BluetoothMicRouter.acquire(routeContext)
             }
 
             // stopListening() may have been called while waiting for the headset
