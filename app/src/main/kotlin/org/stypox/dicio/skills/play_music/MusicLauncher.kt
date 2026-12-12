@@ -8,10 +8,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.media.AudioManager
-import android.net.Uri
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
@@ -228,14 +228,15 @@ object MusicLauncher {
         if (request.query.isEmpty()) {
             return null
         }
-        val apiKey = PlayMusicSkill.youTubeApiKey(context)
+        val settings = PlayMusicSkill.settings(context)
+        val apiKey = settings.youtubeApiKey.trim()
         if (apiKey.isEmpty()) {
             return null
         }
         val packageManager = context.packageManager
 
         // the package set in settings wins over automatic detection, which fails on some phones
-        val configuredPackage = PlayMusicSkill.youTubeMusicPackage(context)
+        val configuredPackage = settings.youtubeMusicPackage.trim()
         val youTubeMusicPackage: String
         val youTubeMusicLabel: String
         if (configuredPackage.isNotEmpty()) {
@@ -276,10 +277,11 @@ object MusicLauncher {
      * purpose: it is a diagnosis tool.
      */
     suspend fun diagnoseYouTube(context: Context): String {
-        val apiKey = PlayMusicSkill.youTubeApiKey(context)
+        val settings = PlayMusicSkill.settings(context)
+        val apiKey = settings.youtubeApiKey.trim()
         val packageManager = context.packageManager
         val app = YouTubeMusicSearch.findApp(packageManager)
-        val configuredPackage = PlayMusicSkill.youTubeMusicPackage(context)
+        val configuredPackage = settings.youtubeMusicPackage.trim()
         val lines = mutableListOf(
             "API key: " + if (apiKey.isEmpty()) "EMPTY" else "${apiKey.length} chars",
             "YouTube Music detected: " + if (app == null) "NOT FOUND" else
@@ -410,13 +412,7 @@ object MusicLauncher {
         }
 
     private fun appLabel(packageManager: PackageManager, packageName: String): String =
-        try {
-            packageManager.getApplicationLabel(
-                packageManager.getApplicationInfo(packageName, 0)
-            ).toString()
-        } catch (e: PackageManager.NameNotFoundException) {
-            packageName
-        }
+        appLabelOrNull(packageManager, packageName) ?: packageName
 
     private fun buildIntent(request: MusicRequest): Intent {
         val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)

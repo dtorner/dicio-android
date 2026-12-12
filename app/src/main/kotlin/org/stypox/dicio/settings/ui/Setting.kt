@@ -286,6 +286,8 @@ class StringSetting(
     private val icon: ImageVector? = null,
     private val description: String? = null,
     private val descriptionWhenEmpty: String? = null,
+    // how the value is shown in the description, e.g. to mask secrets
+    private val displayValue: (String) -> String = { it },
 ) : SettingWithValue<String> {
     @Composable
     override fun Render(value: String, onValueChange: (String) -> Unit) {
@@ -298,12 +300,12 @@ class StringSetting(
             description = if (value.isEmpty()) {
                 descriptionWhenEmpty ?: description
             } else if (description == null) {
-                value
+                displayValue(value)
             } else {
                 stringResource(
                     R.string.settings_description_with_value,
                     description,
-                    value
+                    displayValue(value)
                 )
             },
         )

@@ -29,6 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -87,8 +88,12 @@ fun SkillSettingsScreen(
     viewModel: SkillSettingsViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val skills = viewModel.skills
     val enabledSkills by viewModel.enabledSkills.collectAsState()
+    // only show the skills that work in the current language; build() is called once per skill
+    // here instead of at every recomposition of each item
+    val skills = remember(viewModel.skills, viewModel.skillContext.sentencesLanguage) {
+        viewModel.skills.filter { it.build(viewModel.skillContext) != null }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(top = 4.dp, bottom = 4.dp),
@@ -113,12 +118,9 @@ fun SkillSettingsScreen(
             }
         }
         items(skills) { skill ->
-            // Note: calling build() here is slightly wasteful as it constructs a skill object
-            // just to check availability, but it ensures correct results regardless of whether
-            // the skill is enabled or disabled by the user.
             SkillSettingsItem(
                 skill = skill,
-                isAvailable = skill.build(viewModel.skillContext) != null,
+                isAvailable = true,
                 enabled = enabledSkills.getOrDefault(skill.id, true),
                 setEnabled = { enabled -> viewModel.setSkillEnabled(skill.id, enabled) }
             )

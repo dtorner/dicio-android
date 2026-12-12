@@ -55,13 +55,7 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
         if (spoken.isBlank()) {
             return null
         }
-        val favorites = try {
-            context.playMusicDataStore.data.first().favoritesList
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not read music favorites", e)
-            return null
-        }
-        return AliasMatcher.findBest(favorites, spoken) { it.alias }
+        return AliasMatcher.findBest(settings(context).favoritesList, spoken) { it.alias }
     }
 
     private fun String?.clean(): String =
@@ -75,31 +69,17 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
          * settings if any, otherwise an empty search (the player chooses). The spoken name stays
          * empty so the answer is just "Poniendo música…".
          */
-        /** The user's YouTube Data API key from settings, or "" if not set. */
-        suspend fun youTubeApiKey(context: Context): String =
+        /** The skill settings, or the defaults if they can't be read. */
+        suspend fun settings(context: Context): SkillSettingsPlayMusic =
             try {
-                context.playMusicDataStore.data.first().youtubeApiKey.trim()
+                context.playMusicDataStore.data.first()
             } catch (e: Exception) {
-                Log.e(TAG, "Could not read YouTube API key", e)
-                ""
-            }
-
-        /** The YouTube Music package configured in settings, or "" to detect it. */
-        suspend fun youTubeMusicPackage(context: Context): String =
-            try {
-                context.playMusicDataStore.data.first().youtubeMusicPackage.trim()
-            } catch (e: Exception) {
-                Log.e(TAG, "Could not read YouTube Music package", e)
-                ""
+                Log.e(TAG, "Could not read play music settings", e)
+                SkillSettingsPlayMusicSerializer.defaultValue
             }
 
         suspend fun requestForAnything(context: Context, appName: String? = null): MusicRequest {
-            val defaultQuery = try {
-                context.playMusicDataStore.data.first().defaultQuery.trim()
-            } catch (e: Exception) {
-                Log.e(TAG, "Could not read default music search", e)
-                ""
-            }
+            val defaultQuery = settings(context).defaultQuery.trim()
             return MusicRequest(query = defaultQuery, appName = appName, spokenName = "")
         }
     }

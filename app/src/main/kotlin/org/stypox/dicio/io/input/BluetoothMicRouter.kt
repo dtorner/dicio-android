@@ -167,8 +167,8 @@ class BluetoothMicRouter(context: Context) {
 
     companion object {
         private val TAG = BluetoothMicRouter::class.simpleName
-        private const val SCO_CONNECT_TIMEOUT_MILLIS = 2000L
-        private const val SCO_SETTLE_MILLIS = 300L
-        private const val POLL_MILLIS = 100L
+        private const val SCO_CONNECT_TIMEOUT_MILLIS = 1500L
+        private const val SCO_SETTLE_MILLIS = 200L
+        private const val POLL_MILLIS = 50L
     }
 }

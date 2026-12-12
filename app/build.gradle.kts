@@ -70,6 +70,11 @@ android {
             }
         }
         release {
+            // fork: own id and name, so it installs next to the official Dicio from F-Droid
+            // (which is signed with a different key) instead of clashing with it
+            applicationIdSuffix = ".dt"
+            resValue("string", "app_name", "Dicio DT")
+
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

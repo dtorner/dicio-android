@@ -106,6 +106,10 @@ object PlayMusicInfo : SkillInfo("play_music") {
                 descriptionWhenEmpty = stringResource(
                     R.string.pref_play_music_youtube_api_key_empty
                 ),
+                // don't show the whole key on screen (screenshots, people around)
+                displayValue = { key ->
+                    if (key.length <= 8) "••••" else key.take(4) + "••••" + key.takeLast(4)
+                },
             ).Render(
                 value = data.youtubeApiKey,
                 onValueChange = { v ->
