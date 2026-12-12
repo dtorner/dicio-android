@@ -25,6 +25,25 @@ sealed interface PlayMusicOutput : HeadlineSpeechSkillOutput {
             ctx.getString(R.string.skill_play_music_not_found, query)
     }
 
+    data class YouTubeError(val reason: YouTubeMusicSearch.ErrorReason) : PlayMusicOutput {
+        override fun getSpeechOutput(ctx: SkillContext): String = ctx.getString(
+            when (reason) {
+                YouTubeMusicSearch.ErrorReason.NO_CONNECTION ->
+                    R.string.skill_play_music_youtube_no_connection
+                YouTubeMusicSearch.ErrorReason.INVALID_KEY ->
+                    R.string.skill_play_music_youtube_invalid_key
+                YouTubeMusicSearch.ErrorReason.API_NOT_ENABLED ->
+                    R.string.skill_play_music_youtube_api_not_enabled
+                YouTubeMusicSearch.ErrorReason.KEY_RESTRICTED ->
+                    R.string.skill_play_music_youtube_key_restricted
+                YouTubeMusicSearch.ErrorReason.QUOTA_EXCEEDED ->
+                    R.string.skill_play_music_youtube_quota
+                YouTubeMusicSearch.ErrorReason.OTHER ->
+                    R.string.skill_play_music_youtube_other
+            }
+        )
+    }
+
     data object NoPlayer : PlayMusicOutput {
         override fun getSpeechOutput(ctx: SkillContext): String =
             ctx.getString(R.string.skill_play_music_no_player)

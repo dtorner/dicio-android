@@ -301,4 +301,10 @@
     <string name="pref_play_music_youtube_api_key">Clave de la API de YouTube (para YouTube Music)</string>
     <string name="pref_play_music_youtube_api_key_set">Puesta: las canciones se buscan en YouTube y se abren en YouTube Music</string>
     <string name="pref_play_music_youtube_api_key_empty">Sin poner. Sin ella YouTube Music no reproduce lo que pidas por voz, solo los favoritos con enlace</string>
+    <string name="skill_play_music_youtube_no_connection">No puedo buscar en YouTube, no hay conexión</string>
+    <string name="skill_play_music_youtube_invalid_key">La clave de la API de YouTube no es válida, revísala en los ajustes</string>
+    <string name="skill_play_music_youtube_api_not_enabled">La API de datos de YouTube aún no está activada para esa clave</string>
+    <string name="skill_play_music_youtube_key_restricted">Las restricciones de la clave de YouTube bloquean esta búsqueda</string>
+    <string name="skill_play_music_youtube_quota">Se ha acabado el límite de búsquedas en YouTube de hoy</string>
+    <string name="skill_play_music_youtube_other">Ha fallado la búsqueda en YouTube</string>
 </resources>

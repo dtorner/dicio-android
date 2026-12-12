@@ -313,4 +313,10 @@
     <string name="pref_play_music_youtube_api_key">YouTube API key (for YouTube Music)</string>
     <string name="pref_play_music_youtube_api_key_set">Set: songs are searched on YouTube and opened in YouTube Music</string>
     <string name="pref_play_music_youtube_api_key_empty">Not set. YouTube Music can\'t play spoken searches without it, only favorites with links</string>
+    <string name="skill_play_music_youtube_no_connection">I can\'t search on YouTube, there is no connection</string>
+    <string name="skill_play_music_youtube_invalid_key">The YouTube API key is not valid, check it in the settings</string>
+    <string name="skill_play_music_youtube_api_not_enabled">The YouTube Data API is not enabled for that key yet</string>
+    <string name="skill_play_music_youtube_key_restricted">The restrictions of the YouTube API key block this search</string>
+    <string name="skill_play_music_youtube_quota">Today\'s YouTube search limit has been reached</string>
+    <string name="skill_play_music_youtube_other">The YouTube search failed</string>
 </resources>

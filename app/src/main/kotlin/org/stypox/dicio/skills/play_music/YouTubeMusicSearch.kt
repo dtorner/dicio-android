@@ -5,7 +5,11 @@ import android.util.Log
 import androidx.core.text.HtmlCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.stypox.dicio.util.ConnectionUtils
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 /**
@@ -24,10 +28,23 @@ object YouTubeMusicSearch {
     // YouTube category 10 = Music: YouTube Music only plays videos classified as music
     private const val MUSIC_CATEGORY_ID = "10"
 
+    private const val TIMEOUT_MILLIS = 8000
+
     sealed interface Result {
         data class Found(val link: String, val title: String) : Result
         data object NotFound : Result
-        data object Error : Result
+
+        /** @param reason what went wrong, see [ErrorReason] */
+        data class Error(val reason: ErrorReason) : Result
+    }
+
+    enum class ErrorReason {
+        NO_CONNECTION,     // no network, timeout
+        INVALID_KEY,       // keyInvalid / API_KEY_INVALID: key mistyped or deleted
+        API_NOT_ENABLED,   // accessNotConfigured / SERVICE_DISABLED: API not enabled (or not yet)
+        KEY_RESTRICTED,    // the key's restrictions block this app or this API
+        QUOTA_EXCEEDED,    // quotaExceeded / rateLimitExceeded: daily limit reached
+        OTHER,
     }
 
     fun isInstalled(packageManager: PackageManager): Boolean =
@@ -48,7 +65,19 @@ object YouTubeMusicSearch {
             "&key=" + ConnectionUtils.urlEncode(apiKey)
 
         try {
-            val items = ConnectionUtils.getPageJson(url).optJSONArray("items")
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = TIMEOUT_MILLIS
+            connection.readTimeout = TIMEOUT_MILLIS
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                val body = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val reason = errorReason(body)
+                // never log the URL, it contains the key
+                Log.e(TAG, "YouTube search failed: HTTP $code, $reason, $body")
+                return@withContext Result.Error(reason)
+            }
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val items = JSONObject(response).optJSONArray("items")
             val first = items?.optJSONObject(0) ?: return@withContext Result.NotFound
             val videoId = first.optJSONObject("id")?.optString("videoId").orEmpty()
             if (videoId.isEmpty()) {
@@ -60,11 +89,28 @@ object YouTubeMusicSearch {
                 HtmlCompat.FROM_HTML_MODE_LEGACY,
             ).toString()
             Result.Found(WATCH_URL + videoId, title)
-        } catch (e: Exception) {
-            // no connection, wrong key, quota exceeded (100 searches/day by default)...
-            // never log the URL, it contains the key
+        } catch (e: IOException) {
             Log.e(TAG, "YouTube search failed: ${e.javaClass.simpleName}")
-            Result.Error
+            Result.Error(ErrorReason.NO_CONNECTION)
+        } catch (e: Exception) {
+            Log.e(TAG, "YouTube search failed: ${e.javaClass.simpleName}")
+            Result.Error(ErrorReason.OTHER)
+        }
+    }
+
+    /** Reads the reason from a Google API error response body. */
+    private fun errorReason(body: String): ErrorReason {
+        val text = body.lowercase()
+        return when {
+            "keyinvalid" in text || "api_key_invalid" in text || "api key not valid" in text ->
+                ErrorReason.INVALID_KEY
+            "accessnotconfigured" in text || "service_disabled" in text ->
+                ErrorReason.API_NOT_ENABLED
+            "blocked" in text || "api_key_android_app" in text || "referer" in text ->
+                ErrorReason.KEY_RESTRICTED
+            "quotaexceeded" in text || "ratelimitexceeded" in text ->
+                ErrorReason.QUOTA_EXCEEDED
+            else -> ErrorReason.OTHER
         }
     }
 }

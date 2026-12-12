@@ -216,7 +216,8 @@ object MusicLauncher {
     /**
      * Used when a YouTube API key is configured, YouTube Music is installed and the user named no
      * other player. Searches the song and opens its music.youtube.com link.
-     * @return null to fall back to the standard intent (e.g. no connection or quota exceeded)
+     * @return null to fall back to the standard intent (no key, YouTube Music not installed or
+     * another player requested)
      */
     private suspend fun tryYouTubeMusic(
         context: Context,
@@ -250,7 +251,8 @@ object MusicLauncher {
                 ),
             )
             YouTubeMusicSearch.Result.NotFound -> PlayMusicOutput.NotFound(request.spokenName)
-            YouTubeMusicSearch.Result.Error -> null
+            // tell why, otherwise YouTube Music would just open and do nothing
+            is YouTubeMusicSearch.Result.Error -> PlayMusicOutput.YouTubeError(result.reason)
         }
     }
 
