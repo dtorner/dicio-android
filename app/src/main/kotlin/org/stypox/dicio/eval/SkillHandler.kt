@@ -31,6 +31,7 @@ import org.stypox.dicio.skills.telephone.TelephoneInfo
 import org.stypox.dicio.skills.timer.TimerInfo
 import org.stypox.dicio.skills.translation.TranslationInfo
 import org.stypox.dicio.skills.weather.WeatherInfo
+import org.stypox.dicio.skills.help.HelpInfo
 import org.stypox.dicio.skills.joke.JokeInfo
 import org.stypox.dicio.skills.flashlight.FlashlightInfo
 import javax.inject.Inject
@@ -60,6 +61,7 @@ class SkillHandler @Inject constructor(
         TranslationInfo,
         NotifyInfo,
         FlashlightInfo,
+        HelpInfo,
     )
 
     private val fallbackSkillInfoList = listOf(
@@ -79,6 +81,9 @@ class SkillHandler @Inject constructor(
     val skillRanker: StateFlow<SkillRanker> = _skillRanker
 
     init {
+        // the help skill explains the skills that are actually usable right now
+        HelpInfo.availableSkills = { _enabledSkillsInfo.value.orEmpty() }
+
         scope.launch {
             localeManager.locale
                 .combine(dataStore.data) { locale, data -> Pair(locale, data.enabledSkillsMap) }

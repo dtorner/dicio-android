@@ -311,4 +311,15 @@
     <string name="pref_play_music_youtube_test_description">Toca para comprobar la clave, YouTube Music y una búsqueda real</string>
     <string name="pref_play_music_youtube_package">Paquete de YouTube Music</string>
     <string name="pref_play_music_youtube_package_empty">Vacío: se detecta solo. Si no lo detecta, escribe com.google.android.apps.youtube.music</string>
+    <string name="skill_name_help">Ayuda</string>
+    <string name="skill_sentence_example_help">Ayuda con la música</string>
+    <string name="skill_help_ask">¿En qué te ayudo? Dime una habilidad, como poner música o teléfono.</string>
+    <string name="skill_help_not_found">No sé ayudarte con «%1$s». Di «ayuda» y luego el nombre de una habilidad.</string>
+    <string name="skill_help_generic">Con %1$s puedes decir, por ejemplo: «%2$s».</string>
+    <string name="skill_help_play_music">Puedes pedir un artista, una canción o una de tus listas favoritas. Por ejemplo: «pon música de Queen», «reproduce Bohemian Rhapsody» o «pon la lista moto». Si dices solo «pon música», sigue lo último que sonaba.</string>
+    <string name="skill_help_telephone">Llamo a tus contactos, o a tus favoritos por su nombre corto, y siempre te pido confirmación antes. Por ejemplo: «llama a casa» o «llamar a Juan».</string>
+    <string name="skill_help_media">Controlo lo que esté sonando. Por ejemplo: «pausar», «reanudar la música», «saltar la siguiente canción» o «reproducir la canción anterior».</string>
+    <string name="skill_help_keywords_play_music">musica,cancion,canciones,lista,listas,artista,youtube,reproducir</string>
+    <string name="skill_help_keywords_telephone">llamar,llama,llamada,llamadas,telefono,contacto,contactos,favorito,favoritos</string>
+    <string name="skill_help_keywords_media">pausa,pausar,reanudar,siguiente,anterior,control,controlar,reproduccion</string>
 </resources>

@@ -1,0 +1,10 @@
+general:
+  - ayuda<me?>
+  - necesito ayuda
+  - que puedo decir|pedir|hacer
+  - como funcionas
+
+topic:
+  - ayuda<me?> con|sobre|de|para .what.
+  - como (se usa)|uso|funciona .what.
+  - que puedo decir|pedir (para|sobre|con) .what.

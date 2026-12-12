@@ -27,12 +27,9 @@ class TelephoneSkill(
         // almost exactly and are much easier for speech recognition than full contact names.
         // Calling always goes through the usual spoken confirmation.
         FavoriteContacts.find(ctx.android, userContactName)?.let { favorite ->
-            val spokenName = if (favorite.name.isBlank() ||
-                favorite.name.equals(favorite.alias, ignoreCase = true)) {
-                favorite.alias
-            } else {
-                "${favorite.alias}, ${favorite.name}"
-            }
+            // ask with the contact's full name only ("¿Llamo a Francisco Polo?"), the short name
+            // is just how the user asks for it
+            val spokenName = favorite.name.ifBlank { favorite.alias }
             return ConfirmCallOutput(spokenName, favorite.number, yesNoData)
         }
 

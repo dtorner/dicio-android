@@ -153,3 +153,12 @@ skills:
             type: string
           - id: target
             type: string
+
+  - id: help
+    specificity: high
+    sentences:
+      - id: general
+      - id: topic
+        captures:
+          - id: what
+            type: string

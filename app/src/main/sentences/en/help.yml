@@ -1,0 +1,9 @@
+general:
+  - help (me)?
+  - i need help
+  - what can i say|ask|do
+
+topic:
+  - help (me)? with|about|on .what.
+  - how do i use .what.
+  - what can i say|ask (for|about|with) .what.
