@@ -307,4 +307,6 @@
     <string name="skill_play_music_youtube_key_restricted">Las restricciones de la clave de YouTube bloquean esta búsqueda</string>
     <string name="skill_play_music_youtube_quota">Se ha acabado el límite de búsquedas en YouTube de hoy</string>
     <string name="skill_play_music_youtube_other">Ha fallado la búsqueda en YouTube</string>
+    <string name="pref_play_music_youtube_test">Probar la búsqueda en YouTube</string>
+    <string name="pref_play_music_youtube_test_description">Toca para comprobar la clave, YouTube Music y una búsqueda real</string>
 </resources>

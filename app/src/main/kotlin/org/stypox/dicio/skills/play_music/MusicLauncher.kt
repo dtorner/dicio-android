@@ -256,6 +256,31 @@ object MusicLauncher {
         }
     }
 
+    /**
+     * Human readable report of each condition [tryYouTubeMusic] checks, plus a real search, to
+     * find out from the settings screen why YouTube Music is not being used. Not translated on
+     * purpose: it is a diagnosis tool.
+     */
+    suspend fun diagnoseYouTube(context: Context): String {
+        val apiKey = PlayMusicSkill.youTubeApiKey(context)
+        val packageManager = context.packageManager
+        val installed = YouTubeMusicSearch.isInstalled(packageManager)
+        val lines = mutableListOf(
+            "API key: " + if (apiKey.isEmpty()) "EMPTY" else "${apiKey.length} chars",
+            "YouTube Music (${YouTubeMusicSearch.PACKAGE}): " +
+                if (installed) "installed, label \"${appLabel(packageManager,
+                    YouTubeMusicSearch.PACKAGE)}\"" else "NOT FOUND",
+        )
+        if (apiKey.isNotEmpty()) {
+            lines += "Search \"queen\": " + when (val r = YouTubeMusicSearch.findSong(apiKey, "queen")) {
+                is YouTubeMusicSearch.Result.Found -> "OK, ${r.title} -> ${r.link}"
+                YouTubeMusicSearch.Result.NotFound -> "no results"
+                is YouTubeMusicSearch.Result.Error -> "ERROR ${r.reason}"
+            }
+        }
+        return lines.joinToString("\n")
+    }
+
     private fun openLink(context: Context, request: MusicRequest): PlayMusicOutput {
         val packageManager = context.packageManager
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request.query))

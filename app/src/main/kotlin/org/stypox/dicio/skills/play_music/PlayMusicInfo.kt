@@ -14,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -60,7 +63,8 @@ object PlayMusicInfo : SkillInfo("play_music") {
     )
 
     override val renderSettings: @Composable () -> Unit get() = @Composable {
-        val dataStore = LocalContext.current.playMusicDataStore
+        val context = LocalContext.current
+        val dataStore = context.playMusicDataStore
         val data by dataStore.data.collectAsState(SkillSettingsPlayMusicSerializer.defaultValue)
         val scope = rememberCoroutineScope()
 
@@ -110,6 +114,18 @@ object PlayMusicInfo : SkillInfo("play_music") {
                             it.toBuilder().setYoutubeApiKey(v.trim()).build()
                         }
                     }
+                },
+            )
+
+            // diagnosis: runs exactly the same checks as a spoken request, and shows the result
+            var testResult by remember { mutableStateOf<String?>(null) }
+            SettingsItem(
+                title = stringResource(R.string.pref_play_music_youtube_test),
+                description = testResult
+                    ?: stringResource(R.string.pref_play_music_youtube_test_description),
+                modifier = Modifier.clickable {
+                    testResult = "…"
+                    scope.launch { testResult = MusicLauncher.diagnoseYouTube(context) }
                 },
             )
 

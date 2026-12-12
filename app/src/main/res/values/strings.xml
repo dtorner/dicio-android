@@ -319,4 +319,6 @@
     <string name="skill_play_music_youtube_key_restricted">The restrictions of the YouTube API key block this search</string>
     <string name="skill_play_music_youtube_quota">Today\'s YouTube search limit has been reached</string>
     <string name="skill_play_music_youtube_other">The YouTube search failed</string>
+    <string name="pref_play_music_youtube_test">Test the YouTube search</string>
+    <string name="pref_play_music_youtube_test_description">Tap to check the key, YouTube Music and a real search</string>
 </resources>
