@@ -117,6 +117,22 @@ object PlayMusicInfo : SkillInfo("play_music") {
                 },
             )
 
+            StringSetting(
+                title = stringResource(R.string.pref_play_music_youtube_package),
+                descriptionWhenEmpty = stringResource(
+                    R.string.pref_play_music_youtube_package_empty
+                ),
+            ).Render(
+                value = data.youtubeMusicPackage,
+                onValueChange = { v ->
+                    scope.launch {
+                        dataStore.updateData {
+                            it.toBuilder().setYoutubeMusicPackage(v.trim()).build()
+                        }
+                    }
+                },
+            )
+
             // diagnosis: runs exactly the same checks as a spoken request, and shows the result
             var testResult by remember { mutableStateOf<String?>(null) }
             SettingsItem(

@@ -84,6 +84,15 @@ class PlayMusicSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognizer
                 ""
             }
 
+        /** The YouTube Music package configured in settings, or "" to detect it. */
+        suspend fun youTubeMusicPackage(context: Context): String =
+            try {
+                context.playMusicDataStore.data.first().youtubeMusicPackage.trim()
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not read YouTube Music package", e)
+                ""
+            }
+
         suspend fun requestForAnything(context: Context, appName: String? = null): MusicRequest {
             val defaultQuery = try {
                 context.playMusicDataStore.data.first().defaultQuery.trim()

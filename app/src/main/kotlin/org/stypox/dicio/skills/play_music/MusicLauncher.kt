@@ -233,9 +233,19 @@ object MusicLauncher {
             return null
         }
         val packageManager = context.packageManager
-        val youTubeMusic = YouTubeMusicSearch.findApp(packageManager) ?: return null
 
-        val youTubeMusicLabel = youTubeMusic.loadLabel(packageManager).toString()
+        // the package set in settings wins over automatic detection, which fails on some phones
+        val configuredPackage = PlayMusicSkill.youTubeMusicPackage(context)
+        val youTubeMusicPackage: String
+        val youTubeMusicLabel: String
+        if (configuredPackage.isNotEmpty()) {
+            youTubeMusicPackage = configuredPackage
+            youTubeMusicLabel = appLabelOrNull(packageManager, configuredPackage) ?: "YouTube Music"
+        } else {
+            val found = YouTubeMusicSearch.findApp(packageManager) ?: return null
+            youTubeMusicPackage = found.activityInfo.packageName
+            youTubeMusicLabel = found.loadLabel(packageManager).toString()
+        }
         val appName = request.appName
         if (appName != null &&
             StringUtils.customStringDistance(appName, youTubeMusicLabel) > MAX_APP_NAME_DISTANCE) {
@@ -248,7 +258,7 @@ object MusicLauncher {
                 request.copy(
                     query = result.link,
                     appName = youTubeMusicLabel,
-                    targetPackage = youTubeMusic.activityInfo.packageName,
+                    targetPackage = youTubeMusicPackage,
                     // say what was found, unless it's a favorite (then say its short name)
                     spokenName = if (request.spokenName == request.query) result.title
                     else request.spokenName,
@@ -269,10 +279,17 @@ object MusicLauncher {
         val apiKey = PlayMusicSkill.youTubeApiKey(context)
         val packageManager = context.packageManager
         val app = YouTubeMusicSearch.findApp(packageManager)
+        val configuredPackage = PlayMusicSkill.youTubeMusicPackage(context)
         val lines = mutableListOf(
             "API key: " + if (apiKey.isEmpty()) "EMPTY" else "${apiKey.length} chars",
-            "YouTube Music: " + if (app == null) "NOT FOUND" else
+            "YouTube Music detected: " + if (app == null) "NOT FOUND" else
                 "${app.loadLabel(packageManager)} (${app.activityInfo.packageName})",
+            "YouTube Music package setting: " + configuredPackage.ifEmpty { "(empty)" } +
+                if (configuredPackage.isEmpty()) "" else
+                    ", label: " + (appLabelOrNull(packageManager, configuredPackage)
+                        ?: "not visible to Dicio"),
+            "Used: " + (configuredPackage.ifEmpty { null } ?: app?.activityInfo?.packageName
+                ?: "NONE, YouTube search disabled"),
         )
         if (apiKey.isNotEmpty()) {
             lines += "Search \"queen\": " + when (val r = YouTubeMusicSearch.findSong(apiKey, "queen")) {
@@ -382,6 +399,15 @@ object MusicLauncher {
             Log.e(TAG, "Could not nudge ${controller.packageName} to play", e)
         }
     }
+
+    private fun appLabelOrNull(packageManager: PackageManager, packageName: String): String? =
+        try {
+            packageManager.getApplicationLabel(
+                packageManager.getApplicationInfo(packageName, 0)
+            ).toString()
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
 
     private fun appLabel(packageManager: PackageManager, packageName: String): String =
         try {

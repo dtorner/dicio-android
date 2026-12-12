@@ -18,4 +18,7 @@ message SkillSettingsPlayMusic {
   string default_query = 2;
   // the user's own YouTube Data API v3 key, used to find songs to open in YouTube Music
   string youtube_api_key = 3;
+  // package to open YouTube searches with, e.g. "com.google.android.apps.youtube.music";
+  // empty = detect it automatically (which fails on some phones)
+  string youtube_music_package = 4;
 }
