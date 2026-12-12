@@ -72,10 +72,6 @@
 
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
-                <action android:name="android.intent.action.VOICE_COMMAND" />
-                <!-- sent instead of VOICE_COMMAND by some phones when a headset asks for the
-                     assistant while the screen is locked -->
-                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
@@ -86,6 +82,25 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- small hands-free card for headset voice commands (e.g. "Hi Max" on a helmet
+             intercom), instead of the full Dicio screen -->
+        <activity
+            android:name=".io.input.handsfree.HandsFreeActivity"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:exported="true"
+            android:theme="@style/SttPopupTheme">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <!-- sent instead of VOICE_COMMAND by some phones when a headset asks for the
+                     assistant while the screen is locked -->
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <activity

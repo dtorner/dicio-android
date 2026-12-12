@@ -334,4 +334,7 @@
     <string name="skill_help_keywords_play_music" translatable="false">music,song,songs,playlist,artist,youtube,play</string>
     <string name="skill_help_keywords_telephone" translatable="false">call,calls,phone,telephone,contact,contacts,favorite,favorites</string>
     <string name="skill_help_keywords_media" translatable="false">pause,resume,next,previous,control,playback</string>
+    <string name="handsfree_listening">Listening…</string>
+    <string name="handsfree_thinking">One moment…</string>
+    <string name="handsfree_setup_needed">Open Dicio to finish setting it up</string>
 </resources>

@@ -322,4 +322,7 @@
     <string name="skill_help_keywords_play_music">musica,cancion,canciones,lista,listas,artista,youtube,reproducir</string>
     <string name="skill_help_keywords_telephone">llamar,llama,llamada,llamadas,telefono,contacto,contactos,favorito,favoritos</string>
     <string name="skill_help_keywords_media">pausa,pausar,reanudar,siguiente,anterior,control,controlar,reproduccion</string>
+    <string name="handsfree_listening">Te escucho…</string>
+    <string name="handsfree_thinking">Un momento…</string>
+    <string name="handsfree_setup_needed">Abre Dicio para terminar de configurarlo</string>
 </resources>
