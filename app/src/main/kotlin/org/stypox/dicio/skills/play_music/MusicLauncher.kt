@@ -253,7 +253,13 @@ object MusicLauncher {
             return null // the user asked for another player
         }
 
-        return when (val result = YouTubeMusicSearch.findSong(apiKey, request.query)) {
+        val result = if (request.isArtist) {
+            // "pon música de Queen": the artist's songs, not just any video matching the name
+            YouTubeMusicSearch.findArtist(apiKey, request.query)
+        } else {
+            YouTubeMusicSearch.findSong(apiKey, request.query)
+        }
+        return when (result) {
             is YouTubeMusicSearch.Result.Found -> openLink(
                 context,
                 request.copy(
