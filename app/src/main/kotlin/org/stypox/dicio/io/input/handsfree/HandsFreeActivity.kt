@@ -93,14 +93,10 @@ class HandsFreeActivity : BaseActivity() {
         startListening()
     }
 
-    override fun onStop() {
-        super.onStop()
-        // another app came on top (the player, the phone call...) or the user left:
-        // the card has done its job; speech and playback continue without it
-        if (!isChangingConfigurations) {
-            finish()
-        }
-    }
+    // Note: no finish() in onStop(). When the activity is started with the screen off and the
+    // phone locked, Android runs it through start/stop cycles while the screen turns on and the
+    // lock screen settles, and finishing there killed the card (and the microphone) right away.
+    // The auto-close loop below also closes the card when another app (player, call) is on top.
 
     private fun showOverLockScreen() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {

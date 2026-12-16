@@ -102,7 +102,7 @@ object BluetoothMicRouter {
      */
     @Synchronized
     fun retainIfRouted(): Boolean {
-        if (!setUp || !routedToBluetooth) {
+        if (!setUp || !routedToBluetooth || !isScoActive()) {
             return false
         }
         holders += 1
@@ -128,6 +128,20 @@ object BluetoothMicRouter {
                     tearDown()
                 }
             }
+        }
+    }
+
+    /**
+     * Whether the SCO link is really up right now. Speaking with the voice communication usage
+     * when it isn't would send the answer to the phone's earpiece instead of the helmet.
+     */
+    private fun isScoActive(): Boolean {
+        val am = audioManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !usedLegacySco) {
+            am.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        } else {
+            @Suppress("DEPRECATION")
+            am.isBluetoothScoOn
         }
     }
 
@@ -172,10 +186,21 @@ object BluetoothMicRouter {
         synchronized(this) { routedToBluetooth = true }
 
         // the request is asynchronous, wait for the device to actually be selected
-        withTimeoutOrNull(SCO_CONNECT_TIMEOUT_MILLIS) {
+        val selected = withTimeoutOrNull(SCO_CONNECT_TIMEOUT_MILLIS) {
             while (am.communicationDevice?.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO) {
                 delay(POLL_MILLIS)
             }
+            true
+        } ?: false
+
+        if (!selected) {
+            // the headset didn't open the link (busy, intercom in a group talk...): go back to
+            // normal instead of leaving the audio in a half-switched state, and use the phone mic
+            Log.w(TAG, "Bluetooth headset not selected in time, using the phone microphone")
+            am.clearCommunicationDevice()
+            am.mode = previousMode
+            synchronized(this) { routedToBluetooth = false }
+            return
         }
         // the SCO audio link itself needs a little more time after the device is selected
         delay(SCO_SETTLE_MILLIS)
